@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DriveShare</title>
+  <style>
+    :root {
+      --bg: #f5f4f1; --surface: #fff; --ink: #18242c; --mute: #58666e; --line: #dedad4;
+      --acc: #2f6b8c; --acc-d: #25566f; --acc-soft: #e8f0f5;
+      --ok: #1f7a77; --ok-soft: #e3f1f0; --warn: #8a5a12; --warn-soft: #f6ecd9;
+      --bad: #a8434a; --bad-soft: #f8e8e9; --r: 8px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font); }
+    h1, h2, h3 { margin: 0 0 .5rem; line-height: 1.2; color: var(--ink); font-weight: 700; letter-spacing: -.01em; }
+    h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+    h3 { font-size: 1rem; }
+    a, button { font: inherit; }
+    p { margin: .5rem 0; }
+    p:empty { display: none; }
+    .gap { height: .9rem; }
+    .ic { flex: none; vertical-align: -3px; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 1.25rem; }
+
+    header { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; min-height: 4rem; }
+    .brand { display: flex; align-items: center; gap: .5rem; font-weight: 800; font-size: 1.25rem; color: var(--acc); margin-right: auto; padding: .6rem 0; }
+    nav { display: flex; gap: .25rem; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+    nav button { background: none; border: 0; border-radius: 6px; padding: .5rem .8rem; color: var(--mute); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; }
+    nav button:hover { background: var(--bg); color: var(--ink); }
+    nav button[aria-current=page] { background: var(--acc-soft); color: var(--acc-d); font-weight: 700; }
+    .count { background: var(--acc); color: #fff; border-radius: 999px; font-size: .75rem; font-weight: 700; min-width: 1.35rem; padding: 0 .4rem; text-align: center; line-height: 1.35rem; }
+    .who { display: flex; align-items: center; gap: .9rem; font-size: .9rem; color: var(--mute); }
+    .who .em { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .who .bal { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+    @media (max-width: 720px) {
+      header .wrap { padding-bottom: .5rem; }
+      nav { order: 3; width: 100%; }
+      .who .em { display: none; }
+    }
+
+    main { padding: 2rem 0 4rem; }
+    .split { display: grid; gap: 2.5rem; grid-template-columns: 1fr; }
+    @media (min-width: 900px) {
+      .split { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+      .sticky { position: sticky; top: 5.5rem; align-self: start; }
+    }
+
+    label { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; font-weight: 600; color: var(--mute); }
+    input, select, textarea { font: inherit; font-weight: 400; color: var(--ink); padding: .6rem .7rem; border: 1px solid #c4beb6; border-radius: 6px; background: #fff; min-width: 0; width: 100%; min-height: 2.75rem; transition: border-color .15s, box-shadow .15s; }
+    textarea { resize: vertical; }
+    input:hover, select:hover, textarea:hover { border-color: var(--mute); }
+    input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+    input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--acc); outline-offset: 0; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: var(--acc); color: #fff; border: 1px solid var(--acc); border-radius: 6px; padding: .6rem 1.1rem; min-height: 2.75rem; font-weight: 700; cursor: pointer; }
+    .btn:hover:not(:disabled) { background: var(--acc-d); border-color: var(--acc-d); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn.secondary { background: var(--surface); color: var(--acc-d); border-color: var(--acc); }
+    .btn.secondary:hover:not(:disabled) { background: var(--acc-soft); }
+    .btn:disabled { background: #e6e2dc; border-color: #e6e2dc; color: #7b858b; cursor: not-allowed; }
+    .link { display: inline-flex; align-items: center; gap: .35rem; background: none; border: 0; color: var(--acc-d); padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    .link:hover { color: var(--acc); }
+
+    .search { display: grid; gap: .75rem 1rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; padding-bottom: 1.25rem; margin-bottom: .5rem; border-bottom: 1px solid var(--line); }
+    .more { grid-column: 1 / -1; }
+    .more summary { cursor: pointer; color: var(--acc-d); font-weight: 600; width: fit-content; padding: .25rem 0; }
+    .count-line { margin: .75rem 0 .25rem; }
+
+    .car { display: grid; grid-template-columns: 1fr auto; gap: .5rem 1rem; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-left: 4px solid transparent; padding: 1.1rem .9rem; cursor: pointer; color: inherit; transition: background .15s; }
+    .car:hover { background: rgba(255, 255, 255, .7); }
+    .car[aria-pressed=true] { background: var(--surface); border-left-color: var(--acc); }
+    .car .title { display: block; font-size: 1.1rem; margin-bottom: .25rem; }
+    .facts { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; list-style: none; padding: 0; margin: .5rem 0; color: var(--mute); font-size: .9rem; }
+    .car .facts { margin: 0; }
+    .facts li, .facts > span { display: inline-flex; align-items: center; gap: .4rem; }
+    .price { font-size: 1.5rem; font-weight: 800; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .price small { display: block; font-size: .8rem; font-weight: 400; color: var(--mute); }
+    .price.big { text-align: left; font-size: 1.9rem; margin: .25rem 0 .75rem; }
+    .price.big small { display: inline; margin-left: .35rem; }
+    .meta { color: var(--mute); font-size: .9rem; }
+
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
+    .sec { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+    .fields { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: .75rem 0 1rem; }
+    .sum { margin: 0 0 .5rem; }
+    .sum div { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; color: var(--mute); }
+    .sum dd { margin: 0; font-variant-numeric: tabular-nums; }
+    .sum .tot { border-top: 1px solid var(--line); margin-top: .35rem; padding-top: .6rem; color: var(--ink); font-weight: 700; }
+
+    .item { border-bottom: 1px solid var(--line); padding: 1rem .25rem; }
+    .item:first-of-type { border-top: 1px solid var(--line); }
+    .item.unread { border-left: 4px solid var(--acc); padding-left: .9rem; background: var(--surface); }
+    .badge { display: inline-block; font-size: .78rem; font-weight: 700; padding: .1rem .55rem; border-radius: 999px; vertical-align: 1px; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+    .tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: .6rem 0; margin-bottom: -1px; cursor: pointer; color: var(--mute); }
+    .tabs button:hover { color: var(--ink); }
+    .tabs button[aria-selected=true] { color: var(--acc-d); border-color: var(--acc); font-weight: 700; }
+    .narrow { max-width: 480px; }
+
+    .empty, .loading { color: var(--mute); padding: 1.5rem 0; }
+    .err { display: flex; gap: .5rem; align-items: flex-start; color: var(--bad); font-weight: 600; }
+    .err .ic { margin-top: 3px; }
+    .skel { height: 4.5rem; margin: .6rem 0; border-radius: var(--r); background: #e8e5e0; }
+    @media (prefers-reduced-motion: no-preference) {
+      .skel { background: linear-gradient(90deg, #e8e5e0 25%, #f1efeb 50%, #e8e5e0 75%); background-size: 200% 100%; animation: sk 1.4s linear infinite; }
+      @keyframes sk { to { background-position: -200% 0; } }
+      .toast { animation: tin .2s ease-out; }
+      @keyframes tin { from { opacity: 0; transform: translateY(8px); } }
+      .btn { transition: background .15s, transform .1s; }
+    }
+
+    .toasts { position: fixed; z-index: 30; left: 1rem; right: 1rem; bottom: 1rem; display: flex; justify-content: center; pointer-events: none; }
+    .toast { pointer-events: auto; display: flex; align-items: center; gap: .75rem; max-width: 520px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--r); padding: .75rem .9rem; box-shadow: 0 6px 20px rgba(24, 36, 44, .15); }
+    .toast.ok { border-left-color: var(--ok); } .toast.ok .ic { color: var(--ok); }
+    .toast.bad { border-left-color: var(--bad); } .toast.bad .ic { color: var(--bad); }
+    .toast button { background: none; border: 0; padding: .25rem; cursor: pointer; color: var(--mute); border-radius: 4px; display: flex; }
+    .toast button:hover { color: var(--ink); background: var(--bg); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.0/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useRef } = React;
+
+    /* Mediator: views never call each other. They publish and subscribe here. */
+    const bus = {
+      h: {},
+      on(e, f) {
+        (this.h[e] = this.h[e] || new Set()).add(f);
+        return () => this.h[e].delete(f);
+      },
+      emit(e, d) {
+        (this.h[e] || []).forEach(f => f(d));
+      }
+    };
+
+    const api = async (p, m = 'GET', b) => {
+      const r = await fetch(p, {
+        method: m,
+        headers: { 'Content-Type': 'application/json' },
+        body: b === undefined ? undefined : JSON.stringify(b)
+      });
+      let d = null;
+      try {
+        d = await r.json();
+      } catch {}
+      if (!r.ok) throw new Error((d && d.detail) || `Request failed (${r.status})`);
+      return d;
+    };
+
+    const utc = s => new Date(/Z|[+-]\d\d:\d\d$/.test(s) ? s : s + 'Z');
+    const fmt = s => utc(s).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const toUtc = v => v ? new Date(v).toISOString() : undefined;
+    const money = n => '$' + Number(n).toFixed(2);
+    const pad = n => String(n).padStart(2, '0');
+    const local = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const inDays = n => {
+      const d = new Date(Date.now() + n * 864e5);
+      d.setMinutes(0, 0, 0);
+      return local(d);
+    };
+    const days = (a, b) => Math.max(1, Math.ceil((new Date(b) - new Date(a)) / 864e5));
+
+    function useAction() {
+      const [busy, setBusy] = useState(false);
+      const run = async (fn, okMsg) => {
+        setBusy(true);
+        try {
+          const r = await fn();
+          bus.emit('toast', { ok: true, text: typeof okMsg === 'function' ? okMsg(r) : okMsg });
+          bus.emit('data');
+          return r;
+        } catch (e) {
+          bus.emit('toast', { ok: false, text: e.message });
+        } finally {
+          setBusy(false);
+        }
+      };
+      return [busy, run];
+    }
+
+    const Field = ({ l, ...p }) => (
+      <label>
+        <span>{l}</span>
+        <input {...p} />
+      </label>
+    );
+
+    const Btn = ({ busy, kind, children, ...p }) => (
+      <button className={'btn' + (kind ? ' ' + kind : '')} disabled={busy} aria-busy={busy || undefined} {...p}>
+        {children}
+      </button>
+    );
+
+    const P = {
+      car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+      pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+      users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+      alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+      check: '<path d="M20 6 9 17l-5-5"/>',
+      x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+      out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>'
+    };
+    const Icon = ({ n, s = 16 }) => (
+      <svg className="ic" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: P[n] }} />
+    );
+
+    function Browse({ me, users, go }) {
+      const [f, setF] = useState({ location: '', start: '', end: '', max: '', seats: '', trans: '', feature: '' });
+      const [applied, setApplied] = useState(f);
+      const [state, setState] = useState({ loading: true, err: null, cars: [] });
+      const [sel, setSel] = useState(null);
+      const [tick, setTick] = useState(0);
+
+      useEffect(() => bus.on('data', () => setTick(t => t + 1)), []);
+
+      useEffect(() => {
+        const a = applied;
+        const q = new URLSearchParams();
+        if (!!a.start !== !!a.end) {
+          setState({ loading: false, err: 'Enter both a start and an end, or neither.', cars: [] });
+          return;
+        }
+        if (a.location) q.set('location', a.location);
+        if (a.max) q.set('max_price', a.max);
+        if (a.seats) q.set('min_seats', a.seats);
+        if (a.trans) q.set('transmission', a.trans);
+        if (a.feature) q.set('feature', a.feature);
+        if (a.start) {
+          q.set('start_time', toUtc(a.start));
+          q.set('end_time', toUtc(a.end));
+        }
+        let live = true;
+        setState(s => ({ ...s, loading: true, err: null }));
+        api('/cars/search?' + q)
+          .then(cars => live && setState({ loading: false, err: null, cars }))
+          .catch(e => live && setState({ loading: false, err: e.message, cars: [] }));
+        return () => {
+          live = false;
+        };
+      }, [applied, tick]);
+
+      const set = k => e => setF({ ...f, [k]: e.target.value });
+      const car = state.cars.find(c => c.id === sel);
+      const clear = () => {
+        const z = { location: '', start: '', end: '', max: '', seats: '', trans: '', feature: '' };
+        setF(z);
+        setApplied(z);
+      };
+      const pick = id => {
+        setSel(id);
+        if (window.innerWidth < 900) {
+          setTimeout(() => { const el = document.getElementById('detail'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+        }
+      };
+
+      return (
+        <div className="split">
+          <section>
+            <h2>Find a car</h2>
+            <form
+              className="search"
+              onSubmit={e => {
+                e.preventDefault();
+                setApplied(f);
+              }}
+            >
+              <Field l="Location" value={f.location} onChange={set('location')} />
+              <Field l="From" type="datetime-local" value={f.start} onChange={set('start')} />
+              <Field l="Until" type="datetime-local" value={f.end} onChange={set('end')} />
+              <Btn busy={state.loading}>
+                <Icon n="search" />
+                {state.loading ? 'Searching…' : 'Search'}
+              </Btn>
+              <details className="more" open={!!(applied.max || applied.seats || applied.trans || applied.feature)}>
+                <summary>More filters</summary>
+                <div className="fields">
+                  <Field l="Max price per day" type="number" min="0" value={f.max} onChange={set('max')} />
+                  <Field l="Seats (at least)" type="number" min="1" value={f.seats} onChange={set('seats')} />
+                  <label>
+                    <span>Transmission</span>
+                    <select value={f.trans} onChange={set('trans')}>
+                      <option value="">Any</option>
+                      <option>Automatic</option>
+                      <option>Manual</option>
+                    </select>
+                  </label>
+                  <Field l="Feature" value={f.feature} onChange={set('feature')} />
+                </div>
+              </details>
+            </form>
+            {state.err && (
+              <p className="err" role="alert">
+                <Icon n="alert" />
+                {state.err}
+              </p>
+            )}
+            {state.loading && !state.cars.length && !state.err && (
+              <div aria-busy="true" aria-label="Loading cars">
+                <div className="skel" />
+                <div className="skel" />
+                <div className="skel" />
+              </div>
+            )}
+            {!state.loading && !state.err && !state.cars.length && (
+              <div className="empty">
+                <p>No cars match these filters. Try a wider date range or a higher price.</p>
+                <button type="button" className="btn secondary" onClick={clear}>Clear filters</button>
+              </div>
+            )}
+            {!state.err && state.cars.length > 0 && (
+              <p className="meta count-line">{state.cars.length} car{state.cars.length === 1 ? '' : 's'} available</p>
+            )}
+            {state.cars.map(c => (
+              <button key={c.id} className="car" aria-pressed={sel === c.id} onClick={() => pick(c.id)}>
+                <span>
+                  <strong className="title">{c.year} {c.model}</strong>
+                  <span className="facts">
+                    <span><Icon n="pin" />{c.pickup_location}</span>
+                    <span><Icon n="users" />{c.seats} seats · {c.transmission}</span>
+                    <span><Icon n="gauge" />{c.mileage.toLocaleString()} mi</span>
+                  </span>
+                </span>
+                <span className="price">
+                  {money(c.price_per_day)}
+                  <small>per day</small>
+                </span>
+              </button>
+            ))}
+          </section>
+          <aside id="detail" className="sticky" aria-live="polite">
+            {car ? (
+              <CarDetail key={car.id} car={car} me={me} users={users} applied={applied} go={go} />
+            ) : (
+              <p className="empty">Select a car to see details, book it, watch its price, or message the owner.</p>
+            )}
+          </aside>
+        </div>
+      );
+    }
+
+    function CarDetail({ car, me, users, applied, go }) {
+      const [b, setB] = useState({ start: applied.start || inDays(1), end: applied.end || inDays(3) });
+      const [w, setW] = useState({ max: '', start: '', end: '' });
+      const [msg, setMsg] = useState('');
+      const [booking, book] = useAction();
+      const [watching, watch] = useAction();
+      const [sending, send] = useAction();
+      const owner = users.find(u => u.id === car.owner_id);
+      const valid = b.start && b.end && new Date(b.end) > new Date(b.start);
+
+      return (
+        <div className="panel">
+          <h2>{car.year} {car.model}</h2>
+          <div className="price big">
+            {money(car.price_per_day)}
+            <small>per day</small>
+          </div>
+          <ul className="facts">
+            <li><Icon n="pin" />Pickup: {car.pickup_location}</li>
+            <li><Icon n="users" />{car.seats} seats · {car.transmission}</li>
+            <li><Icon n="gauge" />{car.mileage.toLocaleString()} miles</li>
+          </ul>
+          <p className="meta">Available {fmt(car.available_from)} to {fmt(car.available_to)}</p>
+          <p className="meta">Features: {car.features.length ? car.features.join(', ') : 'none listed'}</p>
+          {!me && (
+            <p>
+              <button className="link" onClick={() => go('account')}>Sign in</button> to book, watch or message the owner.
+            </p>
+          )}
+          {me && me.id === car.owner_id && (
+            <p>
+              This is your listing.{' '}
+              <button className="link" onClick={() => go('listings')}>Edit it under My listings.</button>
+            </p>
+          )}
+          {me && me.id !== car.owner_id && (
+            <>
+              <div className="sec">
+                <h3>Book</h3>
+                <div className="fields">
+                  <Field
+                    l="Pickup"
+                    type="datetime-local"
+                    value={b.start}
+                    onChange={e => setB({ ...b, start: e.target.value })}
+                  />
+                  <Field
+                    l="Return"
+                    type="datetime-local"
+                    value={b.end}
+                    onChange={e => setB({ ...b, end: e.target.value })}
+                  />
+                </div>
+                {valid ? (
+                  <>
+                    <dl className="sum">
+                      <div>
+                        <dt>{money(car.price_per_day)} × {days(b.start, b.end)} day(s)</dt>
+                        <dd>{money(days(b.start, b.end) * car.price_per_day)}</dd>
+                      </div>
+                      <div className="tot">
+                        <dt>Total</dt>
+                        <dd>{money(days(b.start, b.end) * car.price_per_day)}</dd>
+                      </div>
+                    </dl>
+                    <p className="meta">Payment comes after booking.</p>
+                  </>
+                ) : (
+                  <p className="err" role="alert"><Icon n="alert" />Return must be after pickup.</p>
+                )}
+                <Btn
+                  busy={booking || !valid}
+                  onClick={() =>
+                    book(
+                      async () => {
+                        const r = await api('/bookings', 'POST', {
+                          car_id: car.id,
+                          start_time: toUtc(b.start),
+                          end_time: toUtc(b.end)
+                        });
+                        go('bookings');
+                        return r;
+                      },
+                      r => `Booking #${r.id} created. Pay it to confirm.`
+                    )
+                  }
+                >
+                  {booking ? 'Booking…' : 'Book this car'}
+                </Btn>
+              </div>
+              <div className="sec">
+                <h3>Watch this car</h3>
+                <p className="meta">
+                  Get a notification when the price drops or your dates open up. Watching again replaces your earlier settings.
+                </p>
+                <div className="fields">
+                  <Field
+                    l="Alert at or below ($/day)"
+                    type="number"
+                    min="1"
+                    value={w.max}
+                    onChange={e => setW({ ...w, max: e.target.value })}
+                  />
+                  <Field
+                    l="Wanted from"
+                    type="datetime-local"
+                    value={w.start}
+                    onChange={e => setW({ ...w, start: e.target.value })}
+                  />
+                  <Field
+                    l="Wanted until"
+                    type="datetime-local"
+                    value={w.end}
+                    onChange={e => setW({ ...w, end: e.target.value })}
+                  />
+                </div>
+                <Btn
+                  kind="secondary" busy={watching}
+                  onClick={() =>
+                    watch(
+                      () =>
+                        api('/watchlist', 'POST', {
+                          car_id: car.id,
+                          max_price: w.max ? Number(w.max) : null,
+                          desired_start: toUtc(w.start) || null,
+                          desired_end: toUtc(w.end) || null
+                        }),
+                      r => r.message
+                    )
+                  }
+                >
+                  {watching ? 'Saving…' : 'Watch'}
+                </Btn>
+              </div>
+              <div className="sec">
+                <h3>Message {owner ? owner.email : 'the owner'}</h3>
+                <label>
+                  Message
+                  <textarea rows="3" value={msg} onChange={e => setMsg(e.target.value)} />
+                </label>
+                <div className="gap" />
+                <Btn
+                  kind="secondary" busy={sending || !msg.trim()}
+                  onClick={() =>
+                    send(async () => {
+                      const r = await api('/messages', 'POST', {
+                        recipient_id: car.owner_id,
+                        car_id: car.id,
+                        body: msg
+                      });
+                      setMsg('');
+                      return r;
+                    }, 'Message sent.')
+                  }
+                >
+                  {sending ? 'Sending…' : 'Send message'}
+                </Btn>
+              </div>
+            </>
+          )}
+        </div>
+      );
+    }
+
+    function Bookings({ me, cars, users }) {
+      const [busy, run] = useAction();
+      const [bookings, setBookings] = useState(null);
+      const [tick, setTick] = useState(0);
+      const [err, setErr] = useState(null);
+
+      useEffect(() => bus.on('data', () => setTick(t => t + 1)), []);
+      useEffect(() => {
+        api('/bookings').then(setBookings).catch(e => setErr(e.message));
+      }, [tick]);
+
+      const name = id => (users.find(u => u.id === id) || {}).email || `User ${id}`;
+      if (err) return <p className="err" role="alert">{err}</p>;
+      if (!bookings) return <p className="loading">Loading bookings…</p>;
+
+      return (
+        <section>
+          <h2>Bookings</h2>
+          {!bookings.length && <p className="empty">No bookings yet. Find a car under Browse.</p>}
+          {bookings.slice().reverse().map(b => {
+            const car = cars.find(c => c.id === b.car_id) || {};
+            const mine = b.renter_id === me.id;
+            return (
+              <div className="item" key={b.id}>
+                <strong>#{b.id} {car.year} {car.model}</strong>{' '}
+                <span className={'badge ' + (b.status === 'paid' ? 'ok' : 'warn')}>{b.status === 'paid' ? 'Confirmed and paid' : 'Waiting for payment'}</span>
+                <div className="meta">
+                  {fmt(b.start_time)} to {fmt(b.end_time)} · {money(b.total_amount)} ·{' '}
+                  {mine ? 'You are renting' : `Rented by ${name(b.renter_id)}`}
+                </div>
+                {mine && b.status === 'pending_payment' && (
+                  <p>
+                    <Btn busy={busy} onClick={() => run(() => api('/payments', 'POST', { booking_id: b.id }), r => r.message)}>
+                      {busy ? 'Paying…' : `Pay ${money(b.total_amount)}`}
+                    </Btn>
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      );
+    }
+
+    function Listings({ me, cars }) {
+      const mine = cars.filter(c => c.owner_id === me.id);
+      const [n, setN] = useState({
+        model: '',
+        year: new Date().getFullYear(),
+        mileage: 0,
+        pickup_location: '',
+        price_per_day: '',
+        seats: 5,
+        transmission: 'Automatic',
+        features: '',
+        from: inDays(0),
+        to: inDays(30)
+      });
+      const [busy, run] = useAction();
+      const s = k => e => setN({ ...n, [k]: e.target.value });
+
+      return (
+        <div className="split">
+          <section>
+            <h2>My listings</h2>
+            {!mine.length && <p className="empty">You have not listed a car. Use the form to add one.</p>}
+            {mine.map(c => (
+              <EditCar key={c.id} car={c} />
+            ))}
+          </section>
+          <section className="sticky">
+            <h2>List a car</h2>
+            <form
+              onSubmit={e => {
+                e.preventDefault();
+                run(
+                  () =>
+                    api('/cars', 'POST', {
+                      model: n.model,
+                      year: +n.year,
+                      mileage: +n.mileage,
+                      pickup_location: n.pickup_location,
+                      price_per_day: +n.price_per_day,
+                      seats: +n.seats,
+                      transmission: n.transmission,
+                      features: n.features.split(',').map(x => x.trim()).filter(Boolean),
+                      available_from: toUtc(n.from),
+                      available_to: toUtc(n.to)
+                    }),
+                  'Listing created.'
+                );
+              }}
+            >
+              <div className="fields">
+                <Field l="Model" required value={n.model} onChange={s('model')} />
+                <Field l="Year" type="number" required value={n.year} onChange={s('year')} />
+                <Field l="Mileage" type="number" min="0" required value={n.mileage} onChange={s('mileage')} />
+                <Field l="Pickup location" required value={n.pickup_location} onChange={s('pickup_location')} />
+                <Field l="Price per day" type="number" min="1" step="0.01" required value={n.price_per_day} onChange={s('price_per_day')} />
+                <Field l="Seats" type="number" min="1" value={n.seats} onChange={s('seats')} />
+                <label>
+                  Transmission
+                  <select value={n.transmission} onChange={s('transmission')}>
+                    <option>Automatic</option>
+                    <option>Manual</option>
+                  </select>
+                </label>
+                <Field l="Features (comma separated)" value={n.features} onChange={s('features')} />
+                <Field l="Available from" type="datetime-local" required value={n.from} onChange={s('from')} />
+                <Field l="Available until" type="datetime-local" required value={n.to} onChange={s('to')} />
+              </div>
+              <Btn busy={busy}>{busy ? 'Saving…' : 'Create listing'}</Btn>
+            </form>
+          </section>
+        </div>
+      );
+    }
+
+    function EditCar({ car }) {
+      const [v, setV] = useState({
+        price: car.price_per_day,
+        loc: car.pickup_location,
+        from: local(utc(car.available_from)),
+        to: local(utc(car.available_to))
+      });
+      const [busy, run] = useAction();
+
+      return (
+        <div className="item">
+          <strong>#{car.id} {car.year} {car.model}</strong>
+          <div className="fields">
+            <Field
+              l="Price per day"
+              type="number"
+              min="1"
+              step="0.01"
+              value={v.price}
+              onChange={e => setV({ ...v, price: e.target.value })}
+            />
+            <Field
+              l="Pickup location"
+              value={v.loc}
+              onChange={e => setV({ ...v, loc: e.target.value })}
+            />
+            <Field
+              l="Available from"
+              type="datetime-local"
+              value={v.from}
+              onChange={e => setV({ ...v, from: e.target.value })}
+            />
+            <Field
+              l="Available until"
+              type="datetime-local"
+              value={v.to}
+              onChange={e => setV({ ...v, to: e.target.value })}
+            />
+          </div>
+          <Btn
+            busy={busy}
+            onClick={() =>
+              run(
+                () =>
+                  api(`/cars/${car.id}`, 'PATCH', {
+                    price_per_day: +v.price,
+                    pickup_location: v.loc,
+                    available_from: toUtc(v.from),
+                    available_to: toUtc(v.to)
+                  }),
+                `Listing #${car.id} updated. Watchers were notified.`
+              )
+            }
+          >
+            {busy ? 'Saving…' : 'Save changes'}
+          </Btn>
+        </div>
+      );
+    }
+
+    function Messages({ me, users, msgs }) {
+      const [to, setTo] = useState('');
+      const [body, setBody] = useState('');
+      const [busy, run] = useAction();
+      const name = id => (id === me.id ? 'You' : (users.find(u => u.id === id) || {}).email || `User ${id}`);
+
+      return (
+        <div className="split">
+          <section>
+            <h2>Messages</h2>
+            {!msgs.length && <p className="empty">No messages yet. Message an owner from a car's detail panel.</p>}
+            {msgs.slice().reverse().map(m => (
+              <div className="item" key={m.id}>
+                <strong>{name(m.sender_id)}</strong> to {name(m.recipient_id)}
+                <span className="meta"> · {fmt(m.created_at)}</span>
+                <div>{m.body}</div>
+              </div>
+            ))}
+          </section>
+          <section className="sticky">
+            <h2>New message</h2>
+            <label>
+              To
+              <select value={to} onChange={e => setTo(e.target.value)}>
+                <option value="">Choose a person</option>
+                {users.map(u => (
+                  <option key={u.id} value={u.id}>{u.email}</option>
+                ))}
+              </select>
+            </label>
+            <div className="gap" />
+            <label>
+              Message
+              <textarea rows="4" value={body} onChange={e => setBody(e.target.value)} />
+            </label>
+            <div className="gap" />
+            <Btn
+              busy={busy || !to || !body.trim()}
+              onClick={() =>
+                run(async () => {
+                  const r = await api('/messages', 'POST', { recipient_id: +to, body });
+                  setBody('');
+                  return r;
+                }, 'Message sent.')
+              }
+            >
+              {busy ? 'Sending…' : 'Send'}
+            </Btn>
+          </section>
+        </div>
+      );
+    }
+
+    function Notifications({ items }) {
+      const [busy, run] = useAction();
+      const unread = items.filter(n => !n.read).length;
+
+      return (
+        <section>
+          <h2>Notifications</h2>
+          {unread > 0 && (
+            <p>
+              <Btn
+                busy={busy}
+                onClick={() => run(() => api('/notifications/read', 'POST', {}), 'All notifications marked as read.')}
+              >
+                {busy ? 'Updating…' : `Mark ${unread} as read`}
+              </Btn>
+            </p>
+          )}
+          {!items.length && (
+            <p className="empty">Nothing yet. Booking, payment, message and watch alerts show up here.</p>
+          )}
+          {items.slice().reverse().map(n => (
+            <div key={n.id} className={'item' + (n.read ? '' : ' unread')}>
+              {!n.read && <><span className="badge ok">New</span>{' '}</>}
+              {n.message}
+              <div className="meta">{fmt(n.created_at)}</div>
+            </div>
+          ))}
+        </section>
+      );
+    }
+
+    function Account({ go }) {
+      const [tab, setTab] = useState('in');
+
+      return (
+        <div className="narrow">
+          <h2>Account</h2>
+          <div className="tabs" role="tablist">
+            {[['in', 'Sign in'], ['up', 'Create account'], ['rec', 'Forgot password']].map(([k, t]) => (
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+                {t}
+              </button>
+            ))}
+          </div>
+          {tab === 'in' && <SignIn go={go} />}
+          {tab === 'up' && <Register go={go} />}
+          {tab === 'rec' && <Recover done={() => setTab('in')} />}
+        </div>
+      );
+    }
+
+    function SignIn({ go }) {
+      const [e, setE] = useState('');
+      const [p, setP] = useState('');
+      const [busy, run] = useAction();
+
+      return (
+        <form
+          onSubmit={x => {
+            x.preventDefault();
+            run(async () => {
+              const r = await api('/auth/login', 'POST', { email: e, password: p });
+              go('browse');
+              return r;
+            }, 'Signed in.');
+          }}
+        >
+          <div className="fields">
+            <Field l="Email" type="email" required value={e} onChange={x => setE(x.target.value)} />
+            <Field l="Password" type="password" required value={p} onChange={x => setP(x.target.value)} />
+          </div>
+          <Btn busy={busy}>{busy ? 'Signing in…' : 'Sign in'}</Btn>
+          <p className="meta">Demo accounts: owner@driveshare.test or renter@driveshare.test, password password123.</p>
+        </form>
+      );
+    }
+
+    function Register({ go }) {
+      const [v, setV] = useState({ email: '', password: '', q1: '', a1: '', q2: '', a2: '', q3: '', a3: '' });
+      const [busy, run] = useAction();
+      const s = k => e => setV({ ...v, [k]: e.target.value });
+
+      return (
+        <form
+          onSubmit={x => {
+            x.preventDefault();
+            run(async () => {
+              const r = await api('/auth/register', 'POST', v);
+              go('browse');
+              return r;
+            }, 'Account created. You are signed in.');
+          }}
+        >
+          <div className="fields">
+            <Field l="Email" type="email" required value={v.email} onChange={s('email')} />
+            <Field l="Password (8 or more characters)" type="password" minLength="8" required value={v.password} onChange={s('password')} />
+          </div>
+          <p className="meta">Choose three security questions. You will answer them to recover your password.</p>
+          {[1, 2, 3].map(i => (
+            <div className="fields" key={i}>
+              <Field l={`Question ${i}`} required value={v['q' + i]} onChange={s('q' + i)} />
+              <Field l={`Answer ${i}`} required value={v['a' + i]} onChange={s('a' + i)} />
+            </div>
+          ))}
+          <Btn busy={busy}>{busy ? 'Creating…' : 'Create account'}</Btn>
+        </form>
+      );
+    }
+
+    function Recover({ done }) {
+      const [email, setEmail] = useState('');
+      const [qs, setQs] = useState(null);
+      const [a, setA] = useState(['', '', '']);
+      const [pw, setPw] = useState('');
+      const [busy, run] = useAction();
+
+      if (!qs) {
+        return (
+          <form
+            onSubmit={x => {
+              x.preventDefault();
+              run(
+                async () => setQs((await api('/auth/recovery-questions?email=' + encodeURIComponent(email))).questions),
+                'Answer your three questions below.'
+              );
+            }}
+          >
+            <div className="fields">
+              <Field l="Account email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
+            </div>
+            <Btn busy={busy}>{busy ? 'Looking up…' : 'Show my questions'}</Btn>
+          </form>
+        );
+      }
+
+      return (
+        <form
+          onSubmit={x => {
+            x.preventDefault();
+            run(async () => {
+              const r = await api('/auth/recover-password', 'POST', {
+                email,
+                a1: a[0],
+                a2: a[1],
+                a3: a[2],
+                new_password: pw
+              });
+              done();
+              return r;
+            }, 'Password changed. Sign in with the new one.');
+          }}
+        >
+          {qs.map((q, i) => (
+            <div className="fields" key={i}>
+              <Field
+                l={q}
+                required
+                value={a[i]}
+                onChange={e => setA(a.map((v, j) => (j === i ? e.target.value : v)))}
+              />
+            </div>
+          ))}
+          <div className="fields">
+            <Field l="New password (8 or more characters)" type="password" minLength="8" required value={pw} onChange={e => setPw(e.target.value)} />
+          </div>
+          <Btn busy={busy}>{busy ? 'Saving…' : 'Reset password'}</Btn>
+        </form>
+      );
+    }
+
+    function App() {
+      const [view, setView] = useState('browse');
+      const [d, setD] = useState(null);
+      const [loadErr, setLoadErr] = useState(null);
+      const [toast, setToast] = useState(null);
+      const timer = useRef();
+
+      const load = useCallback(
+        () =>
+          api('/dashboard')
+            .then(x => {
+              setD(x);
+              setLoadErr(null);
+            })
+            .catch(e => setLoadErr(e.message)),
+        []
+      );
+
+      useEffect(() => {
+        load();
+        const a = bus.on('data', load);
+        const b = bus.on('nav', setView);
+        const c = bus.on('toast', t => {
+          setToast(t);
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => setToast(null), 7000);
+        });
+        return () => {
+          a();
+          b();
+          c();
+        };
+      }, [load]);
+
+      if (loadErr && !d) {
+        return (
+          <main className="wrap">
+            <p className="err" role="alert">Could not load DriveShare: {loadErr}</p>
+            <button className="btn" onClick={load}>Try again</button>
+          </main>
+        );
+      }
+
+      if (!d) {
+        return (
+          <main className="wrap">
+            <p className="loading">Loading…</p>
+          </main>
+        );
+      }
+
+      const me = d.session.user;
+      const go = v => bus.emit('nav', v);
+      const unread = d.notifications.filter(n => !n.read).length;
+      const tabs = me
+        ? [
+            ['browse', 'Browse'],
+            ['bookings', 'Bookings'],
+            ['listings', 'My listings'],
+            ['messages', 'Messages'],
+            ['notifications', unread ? <>Notifications<span className="count" aria-label={`${unread} unread`}>{unread}</span></> : 'Notifications']
+          ]
+        : [
+            ['browse', 'Browse'],
+            ['account', 'Sign in']
+          ];
+      const cur = me || ['browse', 'account'].includes(view) ? view : 'account';
+      const out = () =>
+        api('/auth/logout', 'POST').then(() => {
+          go('browse');
+          bus.emit('toast', { ok: true, text: 'Signed out.' });
+          bus.emit('data');
+        });
+
+      return (
+        <>
+          <header>
+            <div className="wrap">
+              <span className="brand"><Icon n="car" s={22} />DriveShare</span>
+              <nav aria-label="Main">
+                {tabs.map(([k, t]) => (
+                  <button key={k} aria-current={cur === k ? 'page' : undefined} onClick={() => go(k)}>
+                    {t}
+                  </button>
+                ))}
+              </nav>
+              {me && (
+                <span className="who">
+                  <span className="em">{me.email}</span>
+                  <span className="bal">Balance {money(me.balance)}</span>
+                  <button className="link" onClick={out}><Icon n="out" />Sign out</button>
+                </span>
+              )}
+            </div>
+          </header>
+          <main className="wrap">
+                        {loadErr && <p className="err" role="alert">Some data may be out of date: {loadErr}</p>}
+            {cur === 'browse' && <Browse me={me} users={d.users_summary} go={go} />}
+            {cur === 'account' && <Account go={go} />}
+            {me && cur === 'bookings' && <Bookings me={me} cars={d.cars} users={d.users_summary} />}
+            {me && cur === 'listings' && <Listings me={me} cars={d.cars} />}
+            {me && cur === 'messages' && <Messages me={me} users={d.users_summary} msgs={d.messages} />}
+            {me && cur === 'notifications' && <Notifications items={d.notifications} />}
+          </main>
+          <div className="toasts" role="status" aria-live="polite">
+            {toast && (
+              <div className={'toast ' + (toast.ok ? 'ok' : 'bad')}>
+                <Icon n={toast.ok ? 'check' : 'alert'} />
+                <span>{toast.text}</span>
+                <button aria-label="Dismiss message" onClick={() => setToast(null)}><Icon n="x" /></button>
+              </div>
+            )}
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
